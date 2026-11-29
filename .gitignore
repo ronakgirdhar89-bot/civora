@@ -3,6 +3,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.pyc
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Virtual environments
 venv/
@@ -16,6 +20,8 @@ ENV/
 
 # IDE and OS files
 .DS_Store
+Thumbs.db
+Desktop.ini
 .vscode/
 .idea/
 
@@ -28,10 +34,14 @@ datasets/authenticity_splits/
 temp_uploads/
 uploads/
 
-# Large training run checkpoints
+# Large training run checkpoints & exported weights
 runs/
 eval_results/
+models/
 *.pt
+*.onnx
+*.engine
+*.torchscript
 
 # Node / Frontend
 node_modules/
@@ -39,10 +49,15 @@ dist/
 build/
 .npm/
 
-# Database files
+# Database files (including SQLite WAL/SHM/journal files)
 civora.db
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 *.sqlite3
 
 # Logs

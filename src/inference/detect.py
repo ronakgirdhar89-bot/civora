@@ -5,7 +5,11 @@ import logging
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 from PIL import Image, ImageOps
-import torch
+
+try:
+    import torch
+except ImportError:
+    torch = None
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +70,7 @@ def get_image_dimensions(image_path: str) -> Tuple[int, int]:
         return 640, 640
 
 
-def _batched_nms(boxes_t: torch.Tensor, scores_t: torch.Tensor, classes_t: torch.Tensor, iou_thresh: float = 0.45) -> torch.Tensor:
+def _batched_nms(boxes_t: "torch.Tensor", scores_t: "torch.Tensor", classes_t: "torch.Tensor", iou_thresh: float = 0.45) -> "torch.Tensor":
     """Class-aware Non-Maximum Suppression with automatic torchvision / pure-PyTorch fallback."""
     try:
         import torchvision
@@ -124,7 +128,7 @@ def detect_civic_issue_detailed(image_path: str, conf_threshold: float = 0.20) -
 
     img_w, img_h = get_image_dimensions(image_path)
     primary_model, secondary_model = _get_models()
-    if primary_model is None and secondary_model is None:
+    if torch is None or (primary_model is None and secondary_model is None):
         return {
             "image_width": img_w,
             "image_height": img_h,
@@ -257,7 +261,7 @@ def detect_civic_issue(image_path: str, conf_threshold: float = 0.20) -> List[Di
 # Quick manual test when running this file directly
 if __name__ == "__main__":
     import sys
-    test_p = sys.argv[1] if len(sys.argv) > 1 else "/Users/abhaychauhan/.gemini/antigravity/brain/7b20ba2f-ab2e-470c-b6ca-c840a7342327/.user_uploaded/media_1794373554329_8684c80c.png"
+    test_p = sys.argv[1] if len(sys.argv) > 1 else str(ROOT_DIR / "bus.jpg")
     output = detect_civic_issue_detailed(test_p)
     print("Status:", output["status"])
     print("Detections count:", output["detection_count"])

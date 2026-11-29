@@ -1,9 +1,16 @@
 """
 Unit & Integration Tests for Admin Recovery CLI and Role Permissions.
 """
+import sys
 import unittest
 import sqlite3
 import uuid
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from backend.app.database import get_db, init_db
 from backend.app.auth import hash_password, verify_password, create_access_token, decode_token
 from backend.scripts.admin_recovery import list_admins, reset_admin_password, bootstrap_admin

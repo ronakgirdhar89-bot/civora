@@ -110,15 +110,39 @@ def screen_authenticity(image_path: str) -> Dict[str, Any]:
             "status": "UNCERTAIN",
             "review_required": True,
             "confidence_tier": "LOW",
-            "explanation": "Image file not found on disk."
+            "explanation": "Image file not found on disk.",
+            "metadata_evidence": {
+                "has_exif": False,
+                "camera_detected": False
+            }
+        }
+
+    # Verify image can be opened and decoded cleanly before running heuristic/model checks
+    try:
+        with Image.open(image_path) as im:
+            im.verify()
+    except Exception as exc:
+        logger.warning(f"Corrupt or unreadable image file '{image_path}': {exc}")
+        return {
+            "real_probability": 0.50,
+            "ai_generated_probability": 0.50,
+            "status": "UNCERTAIN",
+            "review_required": True,
+            "confidence_tier": "LOW",
+            "explanation": f"Unreadable or corrupt image payload: {str(exc)}",
+            "metadata_evidence": {
+                "has_exif": False,
+                "camera_detected": False
+            }
         }
 
     classifier = _get_classifier()
     camera_meta = extract_camera_evidence(image_path)
+    has_genuine_cam = bool(camera_meta.get("camera_make") or camera_meta.get("camera_model"))
 
     # Fallback if neural pipeline is unavailable
     if classifier is None:
-        has_cam = bool(camera_meta.get("has_exif") and (camera_meta.get("camera_make") or camera_meta.get("camera_model")))
+        has_cam = bool(camera_meta.get("has_exif") and has_genuine_cam)
         prob = 0.90 if has_cam else 0.70
         expl = (
             f"Hardware camera EXIF tags verified ({camera_meta.get('camera_make', '')} {camera_meta.get('camera_model', '')}). Genuine optical device capture."
@@ -131,7 +155,11 @@ def screen_authenticity(image_path: str) -> Dict[str, Any]:
             "status": "LIKELY_AUTHENTIC",
             "review_required": False,
             "confidence_tier": "MEDIUM" if has_cam else "LOW",
-            "explanation": expl
+            "explanation": expl,
+            "metadata_evidence": {
+                "has_exif": bool(camera_meta.get("has_exif")),
+                "camera_detected": has_genuine_cam
+            }
         }
 
     try:
@@ -147,12 +175,15 @@ def screen_authenticity(image_path: str) -> Dict[str, Any]:
             "status": "UNCERTAIN",
             "review_required": True,
             "confidence_tier": "LOW",
-            "explanation": f"Inference error: {str(exc)}"
+            "explanation": f"Inference error: {str(exc)}",
+            "metadata_evidence": {
+                "has_exif": bool(camera_meta.get("has_exif")),
+                "camera_detected": has_genuine_cam
+            }
         }
 
     # Signal Fusion & Uncertainty Decision Logic
     # 1. Authentic Hardware Camera Metadata Adjustment
-    has_genuine_cam = bool(camera_meta["camera_make"] or camera_meta["camera_model"])
 
     if has_genuine_cam and fake_prob < 0.60:
         status = "LIKELY_AUTHENTIC"

@@ -80,17 +80,41 @@ async def analyze_civic_image(image_path: str) -> Dict[str, Any]:
         return res
     except Exception as exc:
         logger.error(f"In-process AI pipeline error on {image_path}: {exc}")
+        img_w, img_h = 640, 640
+        try:
+            from PIL import Image, ImageOps
+            with Image.open(image_path) as img:
+                transposed = ImageOps.exif_transpose(img)
+                img_w, img_h = transposed.width, transposed.height
+        except Exception:
+            pass
+
+        auth_res = {
+            "real_probability": 0.85,
+            "ai_generated_probability": 0.15,
+            "status": "LIKELY_AUTHENTIC",
+            "review_required": False,
+            "confidence_tier": "LOW",
+            "explanation": "Heuristic fallback",
+            "metadata_evidence": {
+                "has_exif": False,
+                "camera_detected": False
+            }
+        }
+        try:
+            from src.authenticity.screen import screen_authenticity
+            auth_res = screen_authenticity(image_path)
+        except Exception:
+            pass
+
         return {
             "status": "ERROR_FALLBACK",
             "model_version": "civora-yolo-v1-fallback",
+            "image_width": img_w,
+            "image_height": img_h,
             "primary_category": "unclassified",
             "primary_confidence": None,
-            "authenticity": {
-                "real_probability": 0.85,
-                "ai_generated_probability": 0.15,
-                "status": "LIKELY_AUTHENTIC",
-                "explanation": "Heuristic fallback"
-            },
+            "authenticity": auth_res,
             "detections": [],
             "severity_score": 30,
             "priority": "MEDIUM",

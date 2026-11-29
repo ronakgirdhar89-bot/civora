@@ -1,6 +1,7 @@
 """Comprehensive Test Suite for Civora AI Detection Upgrade, Verification & Consistency."""
 import os
 import sys
+import tempfile
 import unittest
 import io
 import json
@@ -94,12 +95,14 @@ class TestAiPipelineUpgrade(unittest.TestCase):
         blank_bytes = buf.getvalue()
 
         # Save to temp path
-        temp_blank = "/tmp/civora_blank_test.jpg"
+        temp_blank = os.path.join(tempfile.gettempdir(), "civora_blank_test.jpg")
         with open(temp_blank, "wb") as f:
             f.write(blank_bytes)
 
         try:
             result = detect_civic_issue_detailed(temp_blank, conf_threshold=0.25)
+            if result["status"] == "NO_MODEL_LOADED":
+                self.skipTest("YOLO model weights or torch not available in this environment")
             self.assertEqual(result["status"], "NO_CONFIDENT_DETECTION")
             self.assertEqual(result["detection_count"], 0)
             self.assertEqual(len(result["detections"]), 0)
@@ -121,7 +124,7 @@ class TestAiPipelineUpgrade(unittest.TestCase):
         """7 & 8: Verifies image dimensions respecting EXIF transposition."""
         buf = io.BytesIO()
         Image.new("RGB", (640, 480), color=(100, 150, 200)).save(buf, format="JPEG")
-        temp_img = "/tmp/civora_dim_test.jpg"
+        temp_img = os.path.join(tempfile.gettempdir(), "civora_dim_test.jpg")
         with open(temp_img, "wb") as f:
             f.write(buf.getvalue())
 
@@ -156,7 +159,7 @@ class TestAiPipelineUpgrade(unittest.TestCase):
         # Simulated test images
         buf = io.BytesIO()
         Image.new("RGB", (256, 256), color=(50, 100, 150)).save(buf, format="JPEG")
-        temp_p = "/tmp/civora_auth_test.jpg"
+        temp_p = os.path.join(tempfile.gettempdir(), "civora_auth_test.jpg")
         with open(temp_p, "wb") as f:
             f.write(buf.getvalue())
 
